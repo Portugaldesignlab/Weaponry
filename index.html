@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NULLFORGE — Post-Human Armament Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#060503;
+    --ink:#f3efe9;
+    --muted:#8b8378;
+    --faint:#4a443c;
+    --line:rgba(255,255,255,0.08);
+    --line-2:rgba(255,255,255,0.04);
+    --accent:#b06a2c;          /* warm copper — single accent, matches render emissive */
+    --accent-bright:#e6913f;
+    --ember:#ff7a1a;
+    --ease:cubic-bezier(0.32,0.72,0,1);
+    --maxw:1400px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:'Space Grotesk',sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.5}
+  ::selection{background:var(--accent);color:#120a02}
+  img{display:block;max-width:100%}
+
+  /* ambient warm mesh */
+  .mesh{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .orb{position:absolute;border-radius:50%;filter:blur(130px);opacity:0.45;will-change:transform}
+  .orb.a{width:48vw;height:48vw;background:radial-gradient(circle,#5a2f0c,transparent 70%);top:-16vw;left:-10vw;animation:drift1 26s var(--ease) infinite alternate}
+  .orb.b{width:40vw;height:40vw;background:radial-gradient(circle,#3a2410,transparent 70%);bottom:-16vw;right:-8vw;animation:drift2 32s var(--ease) infinite alternate}
+  .orb.c{width:32vw;height:32vw;background:radial-gradient(circle,#6e3a0f,transparent 70%);top:38%;left:46%;animation:drift3 38s var(--ease) infinite alternate;opacity:0.3}
+  @keyframes drift1{to{transform:translate(7vw,6vw) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(-6vw,-5vw) scale(1.1)}}
+  @keyframes drift3{to{transform:translate(-6vw,4vw) scale(0.9)}}
+
+  .grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px;position:relative;z-index:1}
+
+  .eyebrow{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);
+    border-radius:999px;padding:6px 14px;font-family:'JetBrains Mono',monospace;
+    font-size:10px;letter-spacing:0.24em;text-transform:uppercase;color:var(--muted);
+    background:rgba(255,255,255,0.02)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ember);
+    box-shadow:0 0 0 0 rgba(255,122,26,0.5);animation:pulse 2.6s var(--ease) infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,122,26,0.5)}70%{box-shadow:0 0 0 9px rgba(255,122,26,0)}100%{box-shadow:0 0 0 0 rgba(255,122,26,0)}}
+
+  /* ---------- NAV ---------- */
+  nav{position:fixed;top:18px;left:0;right:0;z-index:50;display:flex;justify-content:center;padding:0 16px}
+  .nav-pill{display:flex;align-items:center;gap:30px;width:max-content;max-width:100%;
+    padding:11px 12px 11px 22px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(14,11,8,0.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.06)}
+  .brand{font-weight:600;letter-spacing:0.16em;font-size:14px;white-space:nowrap}
+  .brand span{color:var(--accent-bright)}
+  .nav-links{display:flex;gap:26px}
+  .nav-links a{color:var(--muted);text-decoration:none;font-size:13px;transition:color .4s var(--ease)}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-cta{display:flex;align-items:center;gap:10px;background:var(--ink);color:#0c0905;
+    border:none;border-radius:999px;padding:9px 10px 9px 18px;font-family:'Space Grotesk';
+    font-weight:500;font-size:13px;cursor:pointer;transition:transform .4s var(--ease);white-space:nowrap}
+  .nav-cta .ic{width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,0.1);
+    display:grid;place-items:center;transition:transform .4s var(--ease)}
+  .nav-cta:hover .ic{transform:translate(2px,-1px)}
+  @media(max-width:880px){.nav-links{display:none}}
+
+  /* ---------- HERO ---------- */
+  header{position:relative;min-height:100dvh;display:flex;align-items:center;
+    padding:130px 0 50px;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:0.92fr 1.08fr;gap:40px;align-items:center;width:100%}
+  .hero h1{font-size:clamp(2.7rem,6.4vw,5.6rem);font-weight:500;letter-spacing:-0.045em;
+    line-height:0.94;margin:26px 0 24px}
+  .hero h1 em{font-style:normal;color:var(--faint)}
+  .hero h1 b{font-weight:500;color:var(--accent-bright)}
+  .hero p{color:var(--muted);font-size:clamp(1rem,1.35vw,1.16rem);max-width:44ch;line-height:1.7}
+  .hero-actions{display:flex;gap:14px;margin-top:36px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:12px;border-radius:999px;
+    font-family:'Space Grotesk';font-size:15px;font-weight:500;cursor:pointer;text-decoration:none;
+    transition:transform .4s var(--ease),background .4s var(--ease)}
+  .btn-primary{background:var(--ink);color:#0c0905;padding:13px 14px 13px 24px;border:none}
+  .btn-primary .ic{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,0.1);
+    display:grid;place-items:center;transition:transform .45s var(--ease)}
+  .btn-primary:hover .ic{transform:translate(3px,-2px) scale(1.05)}
+  .btn-ghost{color:var(--ink);padding:13px 26px;border:1px solid var(--line);background:transparent}
+  .btn-ghost:hover{background:rgba(255,255,255,0.04)}
+
+  /* hero stage — render in machined frame with tilt */
+  .stage{position:relative;perspective:1400px}
+  .frame{position:relative;padding:9px;border-radius:30px;border:1px solid var(--line);
+    background:rgba(255,255,255,0.02);box-shadow:inset 0 1px 0 rgba(255,255,255,0.07),0 40px 80px -40px rgba(0,0,0,0.9);
+    transform-style:preserve-3d;transition:transform .25s var(--ease)}
+  .frame-inner{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line-2);
+    background:#0a0805;aspect-ratio:21/10}
+  .frame-inner img{width:100%;height:100%;object-fit:cover;transform:scale(1.04);
+    transition:transform 1.2s var(--ease)}
+  .frame:hover .frame-inner img{transform:scale(1.08)}
+  .frame-inner::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 70% 30%,transparent 40%,rgba(6,5,3,0.6) 100%),
+    linear-gradient(180deg,transparent 55%,rgba(6,5,3,0.55))}
+  .scan{position:absolute;left:0;right:0;height:1px;z-index:3;
+    background:linear-gradient(90deg,transparent,var(--ember),transparent);
+    opacity:0.6;animation:scan 5s var(--ease) infinite}
+  @keyframes scan{0%{top:6%}50%{top:92%}100%{top:6%}}
+  .ftag{position:absolute;z-index:4;font-family:'JetBrains Mono',monospace;font-size:10px;
+    letter-spacing:0.12em;color:rgba(243,239,233,0.65)}
+  .corner{position:absolute;width:16px;height:16px;z-index:4;border-color:rgba(243,239,233,0.4)}
+  .corner.tl{top:14px;left:14px;border-top:1px solid;border-left:1px solid}
+  .corner.tr{top:14px;right:14px;border-top:1px solid;border-right:1px solid}
+  .corner.bl{bottom:14px;left:14px;border-bottom:1px solid;border-left:1px solid}
+  .corner.br{bottom:14px;right:14px;border-bottom:1px solid;border-right:1px solid}
+  .pin{position:absolute;z-index:5;display:flex;align-items:center;gap:7px;
+    font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.08em;
+    color:var(--accent-bright);background:rgba(10,8,5,0.55);padding:4px 8px;border-radius:999px;
+    border:1px solid rgba(230,145,63,0.25);backdrop-filter:blur(6px)}
+  .pin::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ember);
+    box-shadow:0 0 8px var(--ember)}
+  .badge{position:absolute;z-index:5;right:-14px;bottom:30px;display:flex;flex-direction:column;
+    gap:2px;background:rgba(12,9,5,0.82);border:1px solid var(--line);border-radius:16px;
+    padding:14px 18px;backdrop-filter:blur(10px);box-shadow:0 20px 40px -20px rgba(0,0,0,0.8)}
+  .badge .b1{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.2em;
+    text-transform:uppercase;color:var(--muted)}
+  .badge .b2{font-size:20px;font-weight:500;letter-spacing:-0.02em}
+  .badge .b2 i{font-style:normal;color:var(--accent-bright)}
+
+  @media(max-width:960px){
+    .hero-grid{grid-template-columns:1fr;gap:38px}
+    .stage{max-width:620px;margin:0 auto;width:100%}
+    .badge{right:8px}
+  }
+
+  /* loadout ticker */
+  .loadout{margin-top:34px;border-top:1px solid var(--line);overflow:hidden;white-space:nowrap}
+  .loadout .t{display:inline-flex;gap:40px;padding:16px 0;animation:slide 30s linear infinite;
+    font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.06em;color:var(--muted)}
+  .loadout .t b{color:var(--ink);font-weight:400}
+  .loadout .t s{color:var(--accent);text-decoration:none}
+  @keyframes slide{to{transform:translateX(-50%)}}
+
+  /* ---------- SECTIONS ---------- */
+  section{padding:120px 0}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;
+    margin-bottom:50px;flex-wrap:wrap}
+  .sec-head h2{font-size:clamp(2rem,4vw,3.3rem);font-weight:500;letter-spacing:-0.03em;
+    line-height:1.0;max-width:18ch}
+  .sec-head .kk{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.2em;
+    text-transform:uppercase;color:var(--accent-bright);margin-bottom:18px;display:block}
+  .sec-head p{color:var(--muted);max-width:38ch;font-size:15px;line-height:1.7}
+
+  /* ---------- BENTO SYSTEMS ---------- */
+  .bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;grid-auto-rows:240px}
+  .card{position:relative;border:1px solid var(--line);border-radius:24px;overflow:hidden;
+    background:#0a0805;transition:border-color .5s var(--ease),transform .5s var(--ease)}
+  .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    transition:transform 1s var(--ease),filter .6s var(--ease);filter:saturate(0.95)}
+  .card:hover{border-color:rgba(230,145,63,0.4);transform:translateY(-4px)}
+  .card:hover img{transform:scale(1.07)}
+  .card .ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,5,3,0.05) 30%,rgba(6,5,3,0.85))}
+  .card .meta{position:absolute;left:0;right:0;bottom:0;padding:24px;z-index:2}
+  .card .k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.18em;
+    text-transform:uppercase;color:var(--accent-bright)}
+  .card h3{font-size:1.5rem;font-weight:500;letter-spacing:-0.02em;margin:8px 0 6px}
+  .card p{color:var(--muted);font-size:13px;line-height:1.6;max-width:38ch}
+  .card .spec-mini{position:absolute;top:18px;right:18px;z-index:2;font-family:'JetBrains Mono',monospace;
+    font-size:10px;color:rgba(243,239,233,0.7);background:rgba(10,8,5,0.5);border:1px solid var(--line);
+    padding:4px 9px;border-radius:999px;backdrop-filter:blur(6px)}
+  .c-tall{grid-column:span 3;grid-row:span 2}
+  .c-3{grid-column:span 3}
+  .c-2{grid-column:span 2}
+  @media(max-width:900px){.bento{grid-template-columns:1fr;grid-auto-rows:260px}
+    .c-tall,.c-3,.c-2{grid-column:span 1;grid-row:auto}}
+
+  /* ---------- MARQUEE ---------- */
+  .marquee{border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:28px 0;overflow:hidden;white-space:nowrap}
+  .marquee .track{display:inline-flex;gap:46px;animation:slide 26s linear infinite;will-change:transform}
+  .marquee span{font-size:clamp(1.4rem,3vw,2.3rem);font-weight:500;letter-spacing:-0.02em;color:var(--faint)}
+  .marquee span em{font-style:normal;color:var(--ink)}
+  .marquee .s{color:var(--accent);font-size:1.1rem}
+
+  /* ---------- MATERIAL LAB (clay sculpts) ---------- */
+  .lab{display:grid;grid-template-columns:1.05fr 0.95fr;gap:54px;align-items:center}
+  .lab-copy h2{font-size:clamp(2rem,4vw,3.1rem);font-weight:500;letter-spacing:-0.03em;line-height:1.02}
+  .lab-copy p{color:var(--muted);font-size:15.5px;line-height:1.75;margin:22px 0;max-width:46ch}
+  .lab-steps{border-top:1px solid var(--line)}
+  .lab-steps .r{display:flex;gap:18px;padding:16px 0;border-bottom:1px solid var(--line);
+    transition:padding-left .5s var(--ease)}
+  .lab-steps .r:hover{padding-left:9px}
+  .lab-steps .n{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-bright);padding-top:3px}
+  .lab-steps .x b{font-weight:500;font-size:15px}
+  .lab-steps .x small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+  .lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .clay{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    aspect-ratio:1/1;background:#0a0805}
+  .clay img{width:100%;height:100%;object-fit:cover;filter:grayscale(0.25) contrast(1.05);
+    transition:transform 1s var(--ease)}
+  .clay:hover img{transform:scale(1.08)}
+  .clay span{position:absolute;bottom:10px;left:12px;font-family:'JetBrains Mono',monospace;
+    font-size:9.5px;letter-spacing:0.1em;color:rgba(243,239,233,0.75);
+    background:rgba(10,8,5,0.55);padding:3px 8px;border-radius:999px;backdrop-filter:blur(5px)}
+  .clay:nth-child(1){margin-top:24px}
+  .clay:nth-child(4){margin-top:24px}
+  @media(max-width:900px){.lab{grid-template-columns:1fr;gap:40px}
+    .clay:nth-child(1),.clay:nth-child(4){margin-top:0}}
+
+  /* ---------- CTA ---------- */
+  .cta-block{position:relative;border:1px solid var(--line);border-radius:34px;padding:9px;
+    background:rgba(255,255,255,0.02)}
+  .cta-inner{border:1px solid var(--line-2);border-radius:26px;padding:84px 40px;text-align:center;
+    position:relative;overflow:hidden;background:linear-gradient(165deg,#0e0a06,#070503)}
+  .cta-inner h2{font-size:clamp(2.2rem,5vw,4rem);font-weight:500;letter-spacing:-0.03em;line-height:1.0;position:relative}
+  .cta-inner p{color:var(--muted);max-width:46ch;margin:22px auto 36px;font-size:16px;line-height:1.7;position:relative}
+  .cta-orb{position:absolute;width:64%;height:150%;border-radius:50%;filter:blur(95px);
+    background:radial-gradient(circle,#7a3d0d,transparent 65%);top:-25%;left:18%;opacity:0.6;
+    animation:flt 8s var(--ease) infinite alternate}
+  @keyframes flt{to{transform:translateY(-12px)}}
+
+  /* ---------- FOOTER ---------- */
+  footer{border-top:1px solid var(--line);padding:70px 0 50px}
+  .foot-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px}
+  .foot-grid h5{font-family:'JetBrains Mono',monospace;text-transform:uppercase;
+    font-size:10px;letter-spacing:0.18em;color:var(--muted);margin-bottom:18px}
+  .foot-grid a{display:block;color:var(--ink);text-decoration:none;font-size:14px;margin-bottom:11px;
+    transition:color .4s var(--ease)}
+  .foot-grid a:hover{color:var(--accent-bright)}
+  .foot-brand .brand{font-size:20px;margin-bottom:16px;display:block}
+  .foot-brand p{color:var(--muted);font-size:13.5px;max-width:34ch;line-height:1.7}
+  .foot-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:54px;
+    padding-top:26px;border-top:1px solid var(--line);color:var(--faint);
+    font-family:'JetBrains Mono',monospace;font-size:11px;flex-wrap:wrap;gap:14px}
+  @media(max-width:760px){.foot-grid{grid-template-columns:1fr 1fr}}
+
+  .reveal{opacity:0;transform:translateY(34px);filter:blur(6px);
+    transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease)}
+  .reveal.in{opacity:1;transform:none;filter:none}
+  @media(prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;filter:none;transition:none}
+    .orb,.scan,.marquee .track,.loadout .t,.cta-orb,.dot{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="mesh"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+<div class="grain"></div>
+
+<nav>
+  <div class="nav-pill">
+    <div class="brand">NULL<span>//</span>FORGE</div>
+    <div class="nav-links">
+      <a href="#systems">Systems</a>
+      <a href="#doctrine">Doctrine</a>
+      <a href="#lab">Material Lab</a>
+      <a href="#access">Access</a>
+    </div>
+    <button class="nav-cta">Request brief
+      <span class="ic"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero">
+        <span class="eyebrow reveal"><span class="dot"></span>Concept Division · Folio CY-2147</span>
+        <h1 class="reveal">Hard surfaces<br>for the <b>post-human</b><br><em>hand.</em></h1>
+        <p class="reveal">NULLFORGE drafts adaptive armament where the operator and the instrument share one nervous system. Every silhouette in this folio is a rendered design study — drawn, never deployed.</p>
+        <div class="hero-actions reveal">
+          <a href="#systems" class="btn btn-primary">Open the catalogue
+            <span class="ic"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </a>
+          <a href="#lab" class="btn btn-ghost">Inside the lab</a>
+        </div>
+      </div>
+
+      <!-- hero stage -->
+      <div class="stage reveal">
+        <div class="frame" id="tilt">
+          <div class="frame-inner">
+            <img src="assets/sys-01.png" alt="Wraith Mk.IV adaptive railcarbine — rendered concept study" />
+            <div class="scan"></div>
+            <span class="corner tl"></span><span class="corner tr"></span>
+            <span class="corner bl"></span><span class="corner br"></span>
+            <span class="ftag" style="top:18px;left:38px">UNIT // WRAITH-MK.IV</span>
+            <span class="ftag" style="bottom:18px;right:38px">DRAFT — NOT FOR FAB</span>
+            <span class="pin" style="top:34%;left:20%">optic cradle</span>
+            <span class="pin" style="bottom:30%;right:24%">kinetic core</span>
+          </div>
+          <div class="badge">
+            <span class="b1">Intent latency</span>
+            <span class="b2"><i>0.7</i>ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- loadout ticker -->
+    <div class="loadout reveal">
+      <div class="t">
+        <span><s>//</s> SERAPH <b>cortical sidearm</b></span>
+        <span><s>//</s> WRAITH MK.IV <b>adaptive railcarbine</b></span>
+        <span><s>//</s> OBELISK <b>kinetic lance</b></span>
+        <span><s>//</s> HALCYON <b>recon node</b></span>
+        <span><s>//</s> LATTICE-TI <b>printed substrate</b></span>
+        <span><s>//</s> SERAPH <b>cortical sidearm</b></span>
+        <span><s>//</s> WRAITH MK.IV <b>adaptive railcarbine</b></span>
+        <span><s>//</s> OBELISK <b>kinetic lance</b></span>
+        <span><s>//</s> HALCYON <b>recon node</b></span>
+        <span><s>//</s> LATTICE-TI <b>printed substrate</b></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- SYSTEMS -->
+<section id="systems">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <span class="kk">01 — The Catalogue</span>
+        <h2>Four chassis. One shared intent layer.</h2>
+      </div>
+      <p>Each platform is a complete design language — silhouette, materiality, behaviour — drafted as a single rendered object.</p>
+    </div>
+
+    <div class="bento">
+      <div class="card c-tall reveal">
+        <img src="assets/sys-02.png" alt="Wraith Mk.IV railcarbine render" />
+        <div class="ov"></div>
+        <span class="spec-mini">2.41 kg · −31 dB</span>
+        <div class="meta">
+          <div class="k">01 — Carbine</div>
+          <h3>Wraith Mk.IV</h3>
+          <p>Adaptive railcarbine with barrel geometry that retunes between engagements. Silence first, signature second.</p>
+        </div>
+      </div>
+
+      <div class="card c-3 reveal">
+        <img src="assets/sys-03.png" alt="Seraph sidearm render" />
+        <div class="ov"></div>
+        <span class="spec-mini">0.82 kg</span>
+        <div class="meta">
+          <div class="k">02 — Sidearm</div>
+          <h3>Seraph</h3>
+          <p>A cortical-linked sidearm machined from a single lattice-titanium block.</p>
+        </div>
+      </div>
+
+      <div class="card c-2 reveal">
+        <img src="assets/sys-04.png" alt="Obelisk kinetic lance render" />
+        <div class="ov"></div>
+        <div class="meta">
+          <div class="k">03 — Lance</div>
+          <h3>Obelisk</h3>
+          <p>Ceremonial in line, ruthless in modeled physics.</p>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <img src="assets/clay-04.png" alt="Halcyon recon node clay study" />
+        <div class="ov"></div>
+        <div class="meta">
+          <div class="k">04 — Node</div>
+          <h3>Halcyon</h3>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee" id="doctrine">
+  <div class="track">
+    <span><em>Drawn,</em> never deployed</span><span class="s">/</span>
+    <span>Concept <em>division</em></span><span class="s">/</span>
+    <span>One nervous <em>system</em></span><span class="s">/</span>
+    <span><em>Silence</em> first</span><span class="s">/</span>
+    <span><em>Drawn,</em> never deployed</span><span class="s">/</span>
+    <span>Concept <em>division</em></span><span class="s">/</span>
+    <span>One nervous <em>system</em></span><span class="s">/</span>
+    <span><em>Silence</em> first</span><span class="s">/</span>
+  </div>
+</div>
+
+<!-- MATERIAL LAB -->
+<section id="lab">
+  <div class="wrap">
+    <div class="lab">
+      <div class="lab-copy reveal">
+        <span class="kk" style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:18px">02 — Material Lab</span>
+        <h2>Before the finish,<br>there is the form.</h2>
+        <p>Every system begins as an untextured clay sculpt — pure hard-surface geometry interrogated under flat light. We resolve the silhouette before a single panel is ever shaded.</p>
+        <div class="lab-steps">
+          <div class="r"><span class="n">/01</span><span class="x"><b>Block-out</b><small>Primary masses and the load path, nothing decorative</small></span></div>
+          <div class="r"><span class="n">/02</span><span class="x"><b>Hard-surface pass</b><small>Panel breaks, bevels, mechanical logic resolved in clay</small></span></div>
+          <div class="r"><span class="n">/03</span><span class="x"><b>Material program</b><small>Lattice titanium, vanta-anodize, copper emissive lines</small></span></div>
+        </div>
+      </div>
+      <div class="lab-grid reveal">
+        <div class="clay"><img src="assets/clay-01.png" alt="Hard-surface clay sculpt 01" /><span>BLOCK-OUT / 01</span></div>
+        <div class="clay"><img src="assets/clay-02.png" alt="Hard-surface clay sculpt 02" /><span>SCULPT / 02</span></div>
+        <div class="clay"><img src="assets/clay-03.png" alt="Hard-surface clay sculpt 03" /><span>SCULPT / 03</span></div>
+        <div class="clay"><img src="assets/clay-04.png" alt="Hard-surface clay sculpt 04" /><span>BLOCK-OUT / 04</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="access" style="padding-top:30px">
+  <div class="wrap">
+    <div class="cta-block reveal">
+      <div class="cta-inner">
+        <div class="cta-orb"></div>
+        <span class="eyebrow"><span class="dot"></span>Restricted preview</span>
+        <h2 style="margin-top:24px">Step inside the<br>concept division.</h2>
+        <p>NULLFORGE shares its working folios with a small circle of designers, studios, and worldbuilders. Request a brief and we'll send the next drop.</p>
+        <a href="#" class="btn btn-primary" style="margin:0 auto">Request a brief
+          <span class="ic"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <span class="brand">NULL<span style="color:var(--accent-bright)">//</span>FORGE</span>
+        <p>A speculative armament studio. Everything shown is conceptual industrial design and worldbuilding — drawn, never deployed.</p>
+      </div>
+      <div><h5>Systems</h5><a href="#systems">Wraith Mk.IV</a><a href="#systems">Seraph</a><a href="#systems">Obelisk</a><a href="#systems">Halcyon</a></div>
+      <div><h5>Studio</h5><a href="#doctrine">Doctrine</a><a href="#lab">Material Lab</a><a href="#">Folio</a><a href="#">Process</a></div>
+      <div><h5>Access</h5><a href="#access">Request a brief</a><a href="#">Press kit</a><a href="#">Licensing</a><a href="#">Contact</a></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© CY-2147 NULLFORGE CONCEPT DIVISION — FICTION ONLY</span>
+      <span>DESIGNED IN THE DARK · NO UNIT EXISTS</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+  },{threshold:0.12, rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.reveal').forEach((el,i)=>{ el.style.transitionDelay=(i%5*70)+'ms'; io.observe(el); });
+
+  // hero parallax tilt (transform only)
+  const tilt = document.getElementById('tilt');
+  const stage = tilt.closest('.stage');
+  stage.addEventListener('pointermove', e=>{
+    const r = stage.getBoundingClientRect();
+    const x = (e.clientX - r.left)/r.width - 0.5;
+    const y = (e.clientY - r.top)/r.height - 0.5;
+    tilt.style.transform = `rotateY(${x*7}deg) rotateX(${-y*7}deg) translateZ(0)`;
+  });
+  stage.addEventListener('pointerleave', ()=> tilt.style.transform='');
+
+  // magnetic primary CTAs
+  document.querySelectorAll('.btn-primary, .nav-cta').forEach(btn=>{
+    btn.addEventListener('pointermove', e=>{
+      const r = btn.getBoundingClientRect();
+      btn.style.transform = `translate(${((e.clientX-r.left)/r.width-0.5)*6}px,${((e.clientY-r.top)/r.height-0.5)*6}px)`;
+    });
+    btn.addEventListener('pointerleave', ()=> btn.style.transform='');
+  });
+</script>
+</body>
+</html>
